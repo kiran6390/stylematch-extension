@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StyleMatch</title>
+  <link rel="stylesheet" href="popup.css"/>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">Style<span>Match</span></div>
+    <button class="settings-btn" id="settingsBtn" title="Edit Profile">⚙️</button>
+  </header>
+
+  <!-- SETUP SCREEN (first time) -->
+  <div id="setupScreen" style="display:none">
+    <div class="setup-title">Setup Your Profile</div>
+    <p class="setup-sub">Done once. Used every time.</p>
+
+    <div class="form-group">
+      <label>Height (cm)</label>
+      <input type="number" id="setupHeight" placeholder="e.g. 165"/>
+    </div>
+    <div class="form-group">
+      <label>Weight (kg)</label>
+      <input type="number" id="setupWeight" placeholder="e.g. 60"/>
+    </div>
+    <div class="form-group">
+      <label>Age</label>
+      <input type="number" id="setupAge" placeholder="e.g. 25"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="setupGender">
+          <option value="">Select</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Style</label>
+        <select id="setupStyle">
+          <option value="">Select</option>
+          <option value="casual">Casual</option>
+          <option value="formal">Formal</option>
+          <option value="streetwear">Streetwear</option>
+          <option value="ethnic">Ethnic</option>
+          <option value="minimalist">Minimalist</option>
+          <option value="bold">Bold</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="photo-upload" id="photoUploadArea">
+      <label for="setupPhoto" class="photo-placeholder">
+        <div>📸</div>
+        <span>Upload your photo</span>
+      </label>
+      <input type="file" id="setupPhoto" accept="image/*"/>
+      <img id="setupPhotoPreview" style="display:none"/>
+    </div>
+
+    <button class="primary-btn" id="saveProfileBtn">Save Profile →</button>
+  </div>
+
+  <!-- MAIN SCREEN -->
+  <div id="mainScreen" style="display:none">
+
+    <!-- Profile bar -->
+    <div class="profile-bar">
+      <img id="profileThumb" class="profile-thumb"/>
+      <div class="profile-info">
+        <div id="profileName" class="profile-name">Your Profile</div>
+        <div id="profileDetails" class="profile-details"></div>
+      </div>
+    </div>
+
+    <!-- Clothing detected -->
+    <div class="clothing-section">
+      <div class="section-label">Detected Clothing</div>
+      <div id="clothingPreview" class="clothing-preview">
+        <div class="clothing-loading" id="clothingLoading">
+          <div class="spinner"></div>
+          <span>Detecting product image...</span>
+        </div>
+        <img id="clothingImg" style="display:none"/>
+        <div id="noProduct" class="no-product" style="display:none">
+          <span>No product detected</span>
+          <label for="manualImg" class="upload-link">Upload manually</label>
+          <input type="file" id="manualImg" accept="image/*"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analyse button -->
+    <button class="primary-btn" id="analyseBtn" style="display:none">
+      ✨ Get Match Score
+    </button>
+
+    <!-- Result -->
+    <div id="resultSection" style="display:none">
+      <div class="score-wrap">
+        <div class="score-circle" id="scoreCircle">
+          <svg viewBox="0 0 100 100">
+            <circle class="bg-circle" cx="50" cy="50" r="42"/>
+            <circle class="progress-circle" id="progressCircle" cx="50" cy="50" r="42"
+              stroke-dasharray="264"
+              stroke-dashoffset="264"/>
+          </svg>
+          <div class="score-text" id="scoreText">0%</div>
+        </div>
+        <div class="score-info">
+          <div class="verdict" id="verdict"></div>
+          <div class="verdict-sub" id="verdictSub"></div>
+        </div>
+      </div>
+
+      <!-- Breakdown bars -->
+      <div class="breakdown" id="breakdown"></div>
+
+      <!-- AI tip -->
+      <div class="ai-tip" id="aiTip" style="display:none">
+        <span class="tip-label">💡 Tip</span>
+        <span id="tipText"></span>
+      </div>
+
+      <button class="secondary-btn" id="resetBtn">Try Another Product</button>
+    </div>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
