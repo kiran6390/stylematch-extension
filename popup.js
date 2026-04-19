@@ -1,4 +1,18 @@
-const CLAUDE_API_KEY = 'YOUR_ANTHROPIC_KEY_HERE';
+// ── AI PROVIDER CONFIG ────────────────────────────────────
+// Switch AI_PROVIDER to change model. Options:
+//   'gemini-flash'  → Gemini 1.5 Flash    (~$0.0002/call, FREE 1500/day) ← recommended
+//   'gemini-lite'   → Gemini 1.5 Flash 8B (~$0.0001/call, FREE 1500/day) ← cheapest
+//   'openai-mini'   → GPT-4o-mini      (~$0.0005/call)
+//   'openai'        → GPT-4o           (~$0.009/call)
+//   'claude-sonnet' → Claude Sonnet    (~$0.017/call) ← best Indian fashion accuracy
+//   'claude-opus'   → Claude Opus      (~$0.08/call)
+
+const AI_PROVIDER = 'openai-mini'; // ← change this to switch
+
+const GEMINI_KEY    = 'AIzaSyA4V928RMpLJA_LtVjdwkK0vMYTyKrQEzE';
+const ANTHROPIC_KEY = 'YOUR_ANTHROPIC_KEY_HERE';
+const OPENAI_KEY    = 'YOUR_OPENAI_KEY_HERE';
+
 const SUPABASE_URL = 'https://bohujtyfypijphfcrlua.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvaHVqdHlmeXBpanBoZmNybHVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwOTkwNzQsImV4cCI6MjA4OTY3NTA3NH0.lJyHZ-QW33Vt8k79KRg30Lhr9raYvugHrjptRSe79lY';
 
@@ -188,15 +202,15 @@ async function runAnalysis() {
   btn.textContent = '⏳ Analysing...';
 
   try {
-    const analysis = await analyseWithClaude();
+    const analysis = await analyseWithAI();
     const { total, scores } = computeScore(analysis);
     lastAnalysis = { analysis, scores, total };
     showResult(total, scores, analysis);
   } catch (err) {
-    console.error('Claude API failed:', err);
+    console.error('AI analysis failed:', err);
     // Partial fallback — score only what we can from profile data
     const fallback = {
-      skinTone: 75, undertone: 75, bodyFit: 75,
+      skinTone: null, undertone: null, bodyType: null,
       shoulderWidth: null, weightDistribution: null,
       legLength: null, torsoLength: null,
       clothingType: '', clothingColors: [],
@@ -206,7 +220,7 @@ async function runAnalysis() {
     const { total, scores } = computeScore(fallback);
     showResult(total, scores, {
       summary: '⚠️ AI photo analysis unavailable — score based on profile data only.',
-      tip: 'For full analysis, add your Anthropic API key at console.anthropic.com'
+      tip: 'Check your API key or internet connection and try again.'
     }, true);
   }
 
@@ -214,7 +228,7 @@ async function runAnalysis() {
   btn.textContent = '✨ Get Match Score';
 }
 
-async function analyseWithClaude() {
+async function analyseWithAI() {
   const userPhotoBase64 = profile.photo.split(',')[1];
 
   const prompt = `You are an expert fashion stylist and image analyst with deep knowledge of body analysis, color theory, and Indian fashion. Analyse these two images carefully.
@@ -225,11 +239,11 @@ IMAGE 1 — Person's photo. Identify:
 - bodyType: for female use one of [hourglass, pear, apple, rectangle, inverted triangle, spoon, diamond]; for male use one of [athletic, rectangle, oval, triangle, trapezoid]
 - shoulderWidth: one of [broad, narrow, average]
 - weightDistribution: one of [top heavy, bottom heavy, balanced]
-- legLength: one of [long, short, average] (relative to torso)
+- legLength: one of [long, short, average]
 - torsoLength: one of [long, short, average]
 
 IMAGE 2 — Clothing item. Identify:
-- clothingType: specific description e.g. "oversized crew neck tshirt", "high waist wide leg pants"
+- clothingType: specific description e.g. "oversized crew neck tshirt"
 - clothingColors: array of 2-3 dominant colors
 - neckline: e.g. "crew neck", "v-neck", "boat neck", "off shoulder", "none" (for bottoms)
 - inseamStyle: e.g. "cropped", "full length", "high waist", "low rise", "regular", "none" (for tops)
@@ -263,30 +277,92 @@ Reply ONLY in this exact JSON — no extra text:
   "tip": "One specific actionable styling tip"
 }`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': CLAUDE_API_KEY,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true'
-    },
-    body: JSON.stringify({
-      model: 'claude-opus-4-6',
-      max_tokens: 400,
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: userPhotoBase64 } },
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: clothingImageBase64 } },
-          { type: 'text', text: prompt }
-        ]
-      }]
-    })
-  });
+  let text;
 
-  const data = await res.json();
-  const text = data.content[0].text;
+  if (AI_PROVIDER === 'gemini-flash' || AI_PROVIDER === 'gemini-lite') {
+    const model = AI_PROVIDER === 'gemini-lite'
+      ? 'gemini-2.0-flash-lite'
+      : 'gemini-2.0-flash-lite';
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { inline_data: { mime_type: 'image/jpeg', data: userPhotoBase64 } },
+              { inline_data: { mime_type: 'image/jpeg', data: clothingImageBase64 } },
+              { text: prompt }
+            ]
+          }],
+          generationConfig: { maxOutputTokens: 600, temperature: 0.1, responseMimeType: 'application/json' }
+        })
+      }
+    );
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const parts = data.candidates[0].content.parts;
+    // Find part containing JSON (skip any thinking parts)
+    const textPart = parts.find(p => p.text && (p.text.includes('{') || p.text.includes('skin')));
+    text = textPart ? textPart.text : parts[parts.length - 1].text;
+    console.log('Gemini text:', text.substring(0, 200));
+
+  } else if (AI_PROVIDER === 'openai-mini' || AI_PROVIDER === 'openai') {
+    const model = AI_PROVIDER === 'openai' ? 'gpt-4o' : 'gpt-4o-mini';
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI_KEY}`
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 500,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${userPhotoBase64}`, detail: 'low' } },
+            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${clothingImageBase64}`, detail: 'low' } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    text = data.choices[0].message.content;
+
+  } else {
+    const model = AI_PROVIDER === 'claude-opus' ? 'claude-opus-4-6' : 'claude-sonnet-4-6';
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ANTHROPIC_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 500,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: userPhotoBase64 } },
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: clothingImageBase64 } },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    text = data.content[0].text;
+  }
+
+  // Strip markdown code fences if present
+  text = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
   const match = text.match(/\{[\s\S]*\}/);
   if (match) return JSON.parse(match[0]);
   throw new Error('Parse error');
@@ -296,29 +372,35 @@ Reply ONLY in this exact JSON — no extra text:
 function computeScore(a) {
   const gender = (profile.gender || 'other').toLowerCase();
   const scores = {
+    // Colour sub-scores (all hidden, averaged into colourMatch)
     skinTone:          getSkinScore(a.skinTone, a.clothingColors),
     undertone:         getUndertoneScore(a.undertone, a.clothingColors),
+    contrastLevel:     getContrastScore(a.skinTone, a.clothingColors),
+    patternVsSkin:     getPatternSkinScore(a.skinTone, a.patternScale),
+    fabricSheen:       getFabricSheenScore(a.skinTone, a.fabricWeight),
+    // Body sub-scores (all hidden, averaged into bodyFit)
     bodyFit:           getBodyScore(a.bodyType, a.clothingType, gender),
     shoulderNeckline:  getShoulderNeckScore(a.shoulderWidth, a.neckline, gender),
     weightDist:        getWeightDistScore(a.weightDistribution, a.clothingType, a.neckline, gender),
     legInseam:         getLegInseamScore(a.legLength, a.inseamStyle, gender),
     torsoHem:          getTorsoHemScore(a.torsoLength, a.hemLevel, gender),
     heightProportion:  getHeightScore(profile.height, a.clothingType, a.hemLevel),
+    // Top-level
     styleMatch:        getStyleScore(profile.style, a.clothingStyle),
     occasion:          getOccasionScore(profile.style, a.clothingOccasion)
   };
-  const total = Math.round(
-    scores.skinTone         * 0.12 +
-    scores.undertone        * 0.06 +
-    scores.bodyFit          * 0.12 +
-    scores.shoulderNeckline * 0.12 +
-    scores.weightDist       * 0.12 +
-    scores.legInseam        * 0.12 +
-    scores.torsoHem         * 0.10 +
-    scores.heightProportion * 0.08 +
-    scores.styleMatch       * 0.10 +
-    scores.occasion         * 0.06
+  let total = Math.round(
+    ((scores.skinTone + scores.undertone + scores.contrastLevel + scores.patternVsSkin + scores.fabricSheen) / 5) * 0.22 +
+    ((scores.bodyFit + scores.shoulderNeckline + scores.weightDist + scores.legInseam + scores.torsoHem + scores.heightProportion) / 6) * 0.62 +
+    scores.styleMatch * 0.10 +
+    scores.occasion   * 0.06
   );
+
+  // Color penalty: if overall colour match is bad, cap the total
+  const colorAvg = (scores.skinTone + scores.undertone + scores.contrastLevel + scores.patternVsSkin + scores.fabricSheen) / 5;
+  if (colorAvg < 45) total = Math.min(total, 52);
+  else if (colorAvg < 55) total = Math.min(total, 62);
+
   return { total, scores };
 }
 
@@ -334,7 +416,7 @@ function getSkinScore(skin, colors) {
     },
     'wheatish':      {
       good: ['white','cobalt','navy','rust','burnt orange','coral','teal','olive green','mustard','emerald'],
-      bad:  ['beige','nude','khaki','camel','light brown','sand']
+      bad:  ['beige','nude','khaki','camel','light brown','sand','tan','stone','oatmeal','ecru','cream','wheat','off-white','ivory','buff','linen','chino']
     },
     'medium brown':  {
       good: ['jewel','purple','emerald','cobalt','red','white','teal','magenta','royal blue','fuchsia'],
@@ -350,7 +432,7 @@ function getSkinScore(skin, colors) {
     }
   };
 
-  if (!skin || !colors) return 75;
+  if (!skin || typeof skin !== 'string' || !colors) return 75;
   const tone = skin.toLowerCase();
   const entry = map[tone] || map['wheatish'];
   let score = 60;
@@ -376,6 +458,77 @@ function getUndertoneScore(undertone, colors) {
   if (u === 'warm') return warmCount > coolCount ? 90 : coolCount > 0 ? 60 : 75;
   if (u === 'cool') return coolCount > warmCount ? 90 : warmCount > 0 ? 60 : 75;
   return 80; // neutral undertone — most colors work
+}
+
+function getContrastScore(skinTone, colors) {
+  // High contrast skins (very fair / dark) need bold/contrasting colors
+  // Medium skins (wheatish/medium brown) are versatile
+  if (!skinTone || !colors || typeof skinTone !== 'string') return 75;
+  const s = skinTone.toLowerCase();
+  const boldColors = ['black','white','cobalt','red','royal blue','electric','neon','fuchsia','bright','gold','silver'];
+  const mutedColors = ['pastel','beige','nude','soft','dusty','muted','grey','tan','light'];
+  const hasBold = colors.some(c => boldColors.some(b => c.toLowerCase().includes(b)));
+  const hasMuted = colors.some(c => mutedColors.some(m => c.toLowerCase().includes(m)));
+  if (s === 'very fair' || s === 'dark') {
+    // High contrast skin — bold colors score well, muted clash
+    if (hasBold) return 90;
+    if (hasMuted) return 50;
+    return 72;
+  }
+  if (s === 'wheatish' || s === 'medium brown') {
+    // Medium contrast — both work, but bold is better
+    if (hasBold) return 85;
+    return 78;
+  }
+  return 75;
+}
+
+function getPatternSkinScore(skinTone, patternScale) {
+  // Large bold prints can overwhelm fair/very fair skin
+  // Small prints suit all but especially fair tones
+  // Dark skin can carry large prints well
+  if (!skinTone || !patternScale || typeof skinTone !== 'string') return 75;
+  const s = skinTone.toLowerCase();
+  const p = patternScale.toLowerCase();
+  if (p === 'solid') return 82; // solid always safe
+  if (s === 'very fair' || s === 'fair') {
+    if (p === 'large print') return 52;
+    if (p === 'small print') return 88;
+    if (p === 'stripe') return 80;
+    return 72;
+  }
+  if (s === 'dark' || s === 'dusky') {
+    if (p === 'large print') return 90; // dark skin carries bold prints
+    if (p === 'small print') return 75;
+    return 82;
+  }
+  // wheatish / medium brown — all patterns work moderately
+  if (p === 'large print') return 72;
+  if (p === 'small print') return 82;
+  return 78;
+}
+
+function getFabricSheenScore(skinTone, fabricWeight) {
+  // Shiny/metallic fabrics reflect more on darker skin (looks great)
+  // Heavy fabrics can look bulky on petite/fair frames
+  // Light fabrics suit all but especially warmer tones
+  if (!skinTone || !fabricWeight || typeof skinTone !== 'string') return 75;
+  const s = skinTone.toLowerCase();
+  const f = fabricWeight.toLowerCase();
+  if (s === 'dark' || s === 'dusky') {
+    if (f === 'light') return 82;
+    if (f === 'medium') return 85;
+    if (f === 'heavy') return 72;
+  }
+  if (s === 'very fair' || s === 'fair') {
+    if (f === 'light') return 88;
+    if (f === 'medium') return 80;
+    if (f === 'heavy') return 65;
+  }
+  // wheatish / medium brown
+  if (f === 'light') return 85;
+  if (f === 'medium') return 82;
+  return 75;
 }
 
 function getShoulderNeckScore(shoulderWidth, neckline, gender) {
@@ -625,8 +778,7 @@ function showResult(total, scores, analysis, partial = false) {
   const scoreText = document.getElementById('scoreText');
 
   // Color by score
-  const color = total >= 80 ? '#00e676' : total >= 60 ? '#ffd740' : '#ff5252';
-  circle.style.stroke = color;
+  const color = total >= 80 ? '#34d399' : total >= 60 ? '#fbbf24' : '#f87171';
   scoreText.style.color = color;
 
   setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
@@ -651,22 +803,25 @@ function showResult(total, scores, analysis, partial = false) {
 
   verdictSub.textContent = analysis.summary || '';
 
-  // Breakdown
+  const colourMatch = Math.round(
+    (scores.skinTone + scores.undertone + scores.contrastLevel +
+     scores.patternVsSkin + scores.fabricSheen) / 5
+  );
+  const bodyFitCombined = Math.round(
+    (scores.bodyFit + scores.shoulderNeckline + scores.weightDist +
+     scores.legInseam + scores.torsoHem + scores.heightProportion) / 6
+  );
+
   const items = [
-    { label: 'Skin Tone',     score: scores.skinTone },
-    { label: 'Undertone',     score: scores.undertone },
-    { label: 'Body Fit',      score: scores.bodyFit },
-    { label: 'Shoulder Fit',  score: scores.shoulderNeckline },
-    { label: 'Weight Balance',score: scores.weightDist },
-    { label: 'Leg Proportion',score: scores.legInseam },
-    { label: 'Torso Fit',     score: scores.torsoHem },
-    { label: 'Height',        score: scores.heightProportion },
-    { label: 'Style',         score: scores.styleMatch },
-    { label: 'Occasion',      score: scores.occasion }
+    { label: 'Colour Match', score: colourMatch },
+    { label: 'Body Fit',     score: bodyFitCombined },
+    { label: 'Style',        score: scores.styleMatch },
+    { label: 'Occasion',     score: scores.occasion }
   ];
 
   document.getElementById('breakdown').innerHTML = items.map(item => `
     <div class="b-item">
+      <div class="b-check"></div>
       <span class="b-label">${item.label}</span>
       <div class="b-bar"><div class="b-fill" style="width:${item.score}%"></div></div>
       <span class="b-score">${item.score}%</span>
@@ -679,18 +834,20 @@ function showResult(total, scores, analysis, partial = false) {
   if (!partial) {
     const fbRow = document.createElement('div');
     fbRow.id = 'feedbackRow';
-    fbRow.style.cssText = 'display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;padding:4px 0;';
+    fbRow.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:4px 0;';
     fbRow.innerHTML = `
-      <span style="font-size:0.7rem;color:#888;">Does this feel right?</span>
-      <button class="fb-btn" data-val="too_low" style="background:#1a1a1a;border:1px solid #333;color:#888;padding:4px 10px;border-radius:20px;font-size:0.72rem;cursor:pointer;">📉 Too low</button>
-      <button class="fb-btn" data-val="agree"   style="background:#1a1a1a;border:1px solid #333;color:#888;padding:4px 10px;border-radius:20px;font-size:0.72rem;cursor:pointer;">✅ Spot on</button>
-      <button class="fb-btn" data-val="too_high" style="background:#1a1a1a;border:1px solid #333;color:#888;padding:4px 10px;border-radius:20px;font-size:0.72rem;cursor:pointer;">📈 Too high</button>
+      <span style="font-size:0.7rem;color:#9ca3af;text-align:center;">Does this feel right?</span>
+      <div class="feedback-row">
+        <button class="fb-btn" data-val="too_low">📉 Too low</button>
+        <button class="fb-btn" data-val="agree">✅ Spot on</button>
+        <button class="fb-btn" data-val="too_high">📈 Too high</button>
+      </div>
     `;
     document.getElementById('resultSection').appendChild(fbRow);
     fbRow.querySelectorAll('.fb-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         logFeedback(btn.dataset.val);
-        fbRow.innerHTML = '<span style="font-size:0.72rem;color:#00e676;">Thanks! Helps us improve ✓</span>';
+        fbRow.innerHTML = '<span style="font-size:0.72rem;color:#7c3aed;font-weight:600;text-align:center;display:block;">Thanks! Helps us improve ✓</span>';
       });
     });
   }
@@ -701,7 +858,7 @@ function showResult(total, scores, analysis, partial = false) {
   if (partial) {
     const banner = document.createElement('div');
     banner.id = 'partialBanner';
-    banner.style.cssText = 'background:#1a1200;border:1px solid #554400;border-radius:8px;padding:8px 12px;font-size:0.75rem;color:#ffcc44;line-height:1.4;';
+    banner.style.cssText = 'background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;font-size:0.75rem;color:#92400e;line-height:1.4;';
     banner.textContent = '⚠️ AI unavailable — partial score from profile only. Add API key for full analysis.';
     document.getElementById('resultSection').prepend(banner);
   }
