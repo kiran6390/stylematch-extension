@@ -10,56 +10,74 @@
     h2 { font-size: 16px; margin-top: 28px; }
     p, li { font-size: 14px; color: #475569; }
     a { color: #6366f1; }
+    .highlight { background: #f0fdf4; border-left: 3px solid #22c55e; padding: 10px 14px; border-radius: 4px; margin: 12px 0; font-size: 13px; color: #166534; }
   </style>
 </head>
 <body>
   <h1>💰 PayCheck — Privacy Policy</h1>
   <p><strong>Last updated: May 2026</strong></p>
 
-  <p>PayCheck ("the Extension") adds salary benchmarks, red flag detection, and AI-powered resume matching to LinkedIn and Naukri job listings. This policy explains what data is handled and how.</p>
+  <p>PayCheck ("the Extension") adds salary benchmarks, red flag detection, and AI-powered resume matching to LinkedIn and Naukri job listings. This policy explains what data is collected, how it is used, and your rights.</p>
 
   <h2>1. Data We Collect</h2>
   <ul>
-    <li><strong>Resume text</strong> — extracted from the PDF you upload. Stored locally on your device in <code>chrome.storage.local</code>. Never stored on our servers.</li>
-    <li><strong>Job description text</strong> — read from the current job listing page when you view it. Sent temporarily to our analysis server to generate a match score. Not stored after the response is returned.</li>
+    <li><strong>Resume text</strong> — extracted from the PDF you upload. Stored locally on your device in <code>chrome.storage.local</code> for job matching.</li>
+    <li><strong>Structured profile data</strong> — when you upload a resume, we extract and store the following in our secure database: name, email address, phone number, location, LinkedIn URL, job title, years of experience, skills, past companies, education, and (if present on the resume) current and expected salary. This data is linked to an anonymous device identifier, not your Google account or any login.</li>
+    <li><strong>Job description text</strong> — read from the current job listing page when you view it. Sent temporarily to our AI service to generate a match score and salary estimate. Not stored after the response is returned.</li>
+    <li><strong>Anonymous device ID</strong> — a randomly generated UUID stored in your browser. Used to update your profile if you re-upload a resume. Not linked to any personal account.</li>
   </ul>
 
-  <h2>2. Data We Do Not Collect</h2>
+  <h2>2. Why We Collect Profile Data</h2>
+  <p>Structured profile data is used to build a talent database that connects job seekers with recruiters. By uploading your resume, you are opting in to have your profile visible to recruiters who use the PayCheck platform. Your profile is stored with <strong>open_to_work: true</strong> by default.</p>
+
+  <div class="highlight">
+    ✅ You can remove your locally stored resume at any time by clicking "Remove resume" in the extension popup. To request deletion of your profile from our servers, email <a href="mailto:kiran.shivlingkar@nykaa.com">kiran.shivlingkar@nykaa.com</a> with your email address or name.
+  </div>
+
+  <h2>3. Data We Do Not Collect</h2>
   <ul>
-    <li>We do not collect your name, email, location, or any personally identifiable information.</li>
-    <li>We do not track which jobs you view or your browsing history.</li>
-    <li>We do not store resume text or job descriptions on our servers.</li>
+    <li>We do not collect your browsing history or track which jobs you view.</li>
+    <li>We do not store your full resume PDF or raw resume text on our servers.</li>
+    <li>We do not link your profile to your Google account, LinkedIn account, or any other login.</li>
   </ul>
 
-  <h2>3. How Data Is Used</h2>
+  <h2>4. How Data Is Used</h2>
   <ul>
-    <li><strong>Resume text + job description</strong> are sent to a secure serverless function (Supabase Edge Function) solely to generate an AI-powered match score via OpenAI's API. The data is not logged, stored, or used for any other purpose.</li>
+    <li><strong>Profile data</strong> is stored in our Supabase database and may be shared with recruiters looking for candidates matching your skills and experience.</li>
+    <li><strong>Resume text + job description</strong> are sent to a secure serverless function solely to generate an AI-powered match score via OpenAI's API. This data is not logged or stored beyond the single API call.</li>
     <li><strong>Salary data</strong> is fetched from our Supabase database (public read-only) and cached locally on your device for 24 hours.</li>
   </ul>
 
-  <h2>4. Third-Party Services</h2>
+  <h2>5. Third-Party Services</h2>
   <ul>
-    <li><strong>Supabase</strong> — hosts our salary database and serverless analysis function. <a href="https://supabase.com/privacy" target="_blank">Supabase Privacy Policy</a></li>
-    <li><strong>OpenAI</strong> — processes job description + resume text to generate match scores. Data is processed under OpenAI's API terms and is not used to train models. <a href="https://openai.com/policies/privacy-policy" target="_blank">OpenAI Privacy Policy</a></li>
+    <li><strong>Supabase</strong> — hosts our salary database, talent profile database, and serverless analysis functions. <a href="https://supabase.com/privacy" target="_blank">Supabase Privacy Policy</a></li>
+    <li><strong>OpenAI</strong> — processes job description + resume text to generate match scores and salary estimates. Data is processed under OpenAI's API terms and is not used to train models. <a href="https://openai.com/policies/privacy-policy" target="_blank">OpenAI Privacy Policy</a></li>
   </ul>
 
-  <h2>5. Permissions Explained</h2>
+  <h2>6. Permissions Explained</h2>
   <ul>
-    <li><strong>storage</strong> — saves your resume text and cached salary data locally on your device.</li>
+    <li><strong>storage</strong> — saves your resume text, device ID, and cached salary data locally on your device.</li>
     <li><strong>linkedin.com, naukri.com</strong> — reads the current job listing to display salary benchmarks and red flags.</li>
-    <li><strong>supabase.co</strong> — fetches salary data and submits job text for analysis.</li>
+    <li><strong>supabase.co</strong> — fetches salary data, submits job text for analysis, and stores your talent profile.</li>
   </ul>
 
-  <h2>6. Data Retention</h2>
-  <p>Your resume text remains in your browser's local storage until you click "Remove resume" in the extension popup. You can also clear it any time via Chrome's extension storage settings. No data is retained on our servers beyond the duration of a single API call.</p>
+  <h2>7. Your Rights</h2>
+  <ul>
+    <li><strong>Access:</strong> Email us to request a copy of the data we hold about you.</li>
+    <li><strong>Deletion:</strong> Email us to have your profile permanently deleted from our servers.</li>
+    <li><strong>Opt-out:</strong> Simply do not upload a resume. The extension works without a resume — salary benchmarks and red flags run without any profile data being collected.</li>
+  </ul>
 
-  <h2>7. Children's Privacy</h2>
+  <h2>8. Data Retention</h2>
+  <p>Your local resume text remains in your browser until you click "Remove resume." Your server-side talent profile is retained until you request deletion. No job description data is retained beyond the duration of a single API call.</p>
+
+  <h2>9. Children's Privacy</h2>
   <p>The Extension is not directed at children under 13 and does not knowingly collect data from minors.</p>
 
-  <h2>8. Changes</h2>
-  <p>We may update this policy. The "Last updated" date at the top will reflect any changes.</p>
+  <h2>10. Changes</h2>
+  <p>We may update this policy. The "Last updated" date at the top will reflect any changes. Continued use of the extension after changes constitutes acceptance.</p>
 
-  <h2>9. Contact</h2>
-  <p>Questions? Email <a href="mailto:kiran.shivlingkar@nykaa.com">kiran.shivlingkar@nykaa.com</a></p>
+  <h2>11. Contact</h2>
+  <p>Questions or data requests? Email <a href="mailto:kiran.shivlingkar@nykaa.com">kiran.shivlingkar@nykaa.com</a></p>
 </body>
 </html>
